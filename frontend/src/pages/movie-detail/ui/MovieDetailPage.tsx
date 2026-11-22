@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {useParams, Link} from 'react-router-dom';
 import {
   Container,
@@ -6,6 +7,7 @@ import {
   Badge,
   Group,
   Image,
+  Modal,
   Loader,
   Center,
   Alert,
@@ -45,6 +47,8 @@ export function MovieDetailPage() {
     queryKey: ['movie', id],
     queryFn: ({signal}) => getMovieById(id!, signal),
     enabled: !!id,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const {
@@ -71,12 +75,12 @@ export function MovieDetailPage() {
         ? removeMovieFromFavorites(id!)
         : addMovieToFavorites(id!),
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({queryKey: ['movie-favorite', user?.id, id]}),
-        queryClient.invalidateQueries({queryKey: ['my-favorites']}),
-      ]);
+      queryClient.removeQueries({queryKey: ['my-favorites']});
+      await queryClient.invalidateQueries({queryKey: ['movie-favorite', user?.id, id]});
     },
   });
+
+  const [modalOpened, setModalOpened] = useState(false);
 
   if (isPending) {
     return (
@@ -118,7 +122,16 @@ export function MovieDetailPage() {
             h={500}
             fit="cover"
             fallbackSrc="/no-photo.jpg"
-            style={{objectPosition: 'top'}}
+            style={{objectPosition: 'top', cursor: 'pointer'}}
+            onClick={() => setModalOpened(true)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                setModalOpened(true);
+              }
+            }}
           />
         </Grid.Col>
 
@@ -267,6 +280,46 @@ export function MovieDetailPage() {
           </Swiper>
         </>
       )}
+
+      <Modal
+        opened={modalOpened}
+        onClose={() => setModalOpened(false)}
+        title={movie.title}
+        size="96vw"
+        centered
+        padding={0}
+        styles={{
+          content: {
+            height: '96vh',
+            maxHeight: '96vh',
+            width: '96vw',
+            maxWidth: '96vw',
+          },
+          body: {
+            height: 'calc(96vh - 60px)',
+            padding: 0,
+          },
+          header: {
+            padding: '0 20px',
+            height: '60px',
+          }
+        }}
+      >
+        <Image
+          src={image}
+          alt={movie.title}
+          w="100%"
+          h="100%"
+          fit="cover"
+          fallbackSrc="/no-photo.jpg"
+          style={{
+            display: 'block',
+            objectFit: 'contain',
+            objectPosition: 'center',
+            background: '#ccc',
+          }}
+        />
+      </Modal>
     </Container>
   );
 }

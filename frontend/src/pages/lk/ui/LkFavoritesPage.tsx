@@ -24,6 +24,8 @@ export function LkFavoritesPage() {
     queryKey: ['my-favorites', page, LIMIT],
     queryFn: ({ signal }) =>
       getMyFavoriteMovies({ page, limit: LIMIT }, signal),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const handlePageChange = (newPage: number) => {

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
 import { useNavigate } from 'react-router-dom';
-import { deleteReview } from '../api/reviews.api';
+import { deleteReview } from '@/entities/review';
 import { reviewsListPath } from '@/shared/config/routes';
 
 export function useDeleteReview(id: string, movieId: string) {
@@ -11,8 +11,9 @@ export function useDeleteReview(id: string, movieId: string) {
   return useMutation({
     mutationFn: () => deleteReview(id),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['movie', movieId] });
       queryClient.invalidateQueries({ queryKey: ['reviews', movieId] });
-      queryClient.invalidateQueries({ queryKey: ['my-reviews'] });
+      queryClient.removeQueries({ queryKey: ['my-reviews'] });
       notifications.show({
         title: 'Отзыв удалён',
         message: 'Отзыв был удалён',

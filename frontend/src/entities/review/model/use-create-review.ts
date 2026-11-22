@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
 import { useNavigate } from 'react-router-dom';
-import { createReview } from '../api/reviews.api';
+import { createReview } from '@/entities/review';
 import type { ICreateReviewPayload } from '@the-movies/shared';
 import { reviewDetailPath } from '@/shared/config/routes';
 
@@ -12,8 +12,9 @@ export function useCreateReview(movieId: string) {
   return useMutation({
     mutationFn: (payload: ICreateReviewPayload) => createReview(movieId, payload),
     onSuccess: (review) => {
+      queryClient.invalidateQueries({ queryKey: ['movie', movieId] });
       queryClient.invalidateQueries({ queryKey: ['reviews', movieId] });
-      queryClient.invalidateQueries({ queryKey: ['my-reviews'] });
+      queryClient.removeQueries({ queryKey: ['my-reviews'] });
       notifications.show({
         title: 'Отзыв создан',
         message: 'Ваш отзыв опубликован',

@@ -58,6 +58,8 @@ export function LkLayout() {
     queryKey: ['my-favorites', 1, 1],
     queryFn: ({ signal }) =>
       getMyFavoriteMovies({ page: 1, limit: 1 }, signal),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
   const countsPending = reviewsPending || moviesPending || favoritesPending;
 

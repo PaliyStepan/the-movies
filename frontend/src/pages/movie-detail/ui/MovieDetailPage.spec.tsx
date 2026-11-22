@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   useQuery: vi.fn(),
   useMutation: vi.fn(),
   invalidateQueries: vi.fn(),
+  removeQueries: vi.fn(),
   getMovieById: vi.fn(),
   getMovieFavoriteStatus: vi.fn(),
   getMovieRecommendations: vi.fn(),
@@ -42,7 +43,10 @@ vi.mock('react-router-dom', () => ({
 vi.mock('@tanstack/react-query', () => ({
   useQuery: mocks.useQuery,
   useMutation: mocks.useMutation,
-  useQueryClient: () => ({ invalidateQueries: mocks.invalidateQueries }),
+  useQueryClient: () => ({
+    invalidateQueries: mocks.invalidateQueries,
+    removeQueries: mocks.removeQueries,
+  }),
 }));
 
 vi.mock('@/entities/movie', () => ({
@@ -123,8 +127,47 @@ vi.mock('@mantine/core', () => {
     Divider: () => <hr />,
     Grid,
     Group: Wrapper,
-    Image: ({ alt, src }: { alt: string; src?: string }) => <img alt={alt} src={src} />,
+    Image: ({
+      alt,
+      src,
+      onClick,
+      role,
+      tabIndex,
+      onKeyDown,
+    }: {
+      alt: string;
+      src?: string;
+      onClick?: () => void;
+      role?: string;
+      tabIndex?: number;
+      onKeyDown?: React.KeyboardEventHandler<HTMLImageElement>;
+    }) => (
+      <img
+        alt={alt}
+        src={src}
+        onClick={onClick}
+        role={role}
+        tabIndex={tabIndex}
+        onKeyDown={onKeyDown}
+      />
+    ),
     Loader: () => <div role="status" />,
+    Modal: ({
+      opened,
+      onClose,
+      title,
+      children,
+    }: {
+      opened: boolean;
+      onClose: () => void;
+      title?: React.ReactNode;
+      children: React.ReactNode;
+    }) => opened ? (
+      <div role="dialog" aria-label={typeof title === 'string' ? title : undefined}>
+        <button aria-label="Закрыть" onClick={onClose}>Закрыть</button>
+        {children}
+      </div>
+    ) : null,
     Text: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
     Title: ({ children }: { children: React.ReactNode }) => <h1>{children}</h1>,
   };
@@ -184,7 +227,7 @@ describe('MovieDetailPage', () => {
 
     await waitFor(() => {
       expect(mocks.addMovieToFavorites).toHaveBeenCalledWith('movie-1');
-      expect(mocks.invalidateQueries).toHaveBeenCalledWith({
+      expect(mocks.removeQueries).toHaveBeenCalledWith({
         queryKey: ['my-favorites'],
       });
     });
@@ -206,5 +249,17 @@ describe('MovieDetailPage', () => {
     render(<MovieDetailPage />);
 
     expect(screen.queryByRole('button', { name: /избранное/i })).not.toBeInTheDocument();
+  });
+
+  it('opens the poster in a modal', () => {
+    render(<MovieDetailPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Alien' }));
+
+    expect(screen.getByRole('dialog', { name: 'Alien' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
+
+    expect(screen.queryByRole('dialog', { name: 'Alien' })).not.toBeInTheDocument();
   });
 });

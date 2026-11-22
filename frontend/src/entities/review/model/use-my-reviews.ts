@@ -5,5 +5,7 @@ export function useMyReviews(params: { page?: number; limit?: number } = {}) {
   return useQuery({
     queryKey: ['my-reviews', params],
     queryFn: ({ signal }) => getMyReviews(params, signal),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 }
