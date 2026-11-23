@@ -33,7 +33,8 @@ export function Header() {
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
-                      height: 'auto'
+                      height: '16px',
+                      transform: 'translateY(2px)',
                     },
                   }}
                   title={user.name}

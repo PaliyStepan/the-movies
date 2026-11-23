@@ -296,8 +296,12 @@ export function MovieDetailPage() {
             maxWidth: '96vw',
           },
           body: {
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
             height: 'calc(96vh - 60px)',
             padding: 0,
+            background: '#ccc',
           },
           header: {
             padding: '0 20px',
@@ -308,15 +312,16 @@ export function MovieDetailPage() {
         <Image
           src={image}
           alt={movie.title}
-          w="100%"
-          h="100%"
           fit="cover"
           fallbackSrc="/no-photo.jpg"
           style={{
             display: 'block',
-            objectFit: 'contain',
+            width: 'auto',
+            height: 'auto',
+            maxWidth: '100%',
+            maxHeight: '100%',
+            objectFit: 'cover',
             objectPosition: 'center',
-            background: '#ccc',
           }}
         />
       </Modal>
