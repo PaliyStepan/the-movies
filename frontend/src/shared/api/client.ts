@@ -1,4 +1,6 @@
-import axios from 'axios';
+import axios, { type AxiosError } from 'axios';
+import createAuthRefresh from 'axios-auth-refresh';
+import type { AxiosAuthRefreshRequestConfig } from 'axios-auth-refresh';
 import { useAuthStore } from '@/shared/auth/auth.store';
 import { queryClient } from '@/shared/lib/query-client';
 
@@ -15,26 +17,33 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-    const isAuthRequest = originalRequest.url?.includes('/auth/');
+createAuthRefresh(
+  api,
+  async (failedRequest: AxiosError) => {
+    try {
+      const { data } = await api.post<{ accessToken: string }>(
+        '/auth/refresh',
+        undefined,
+        { skipAuthRefresh: true } as AxiosAuthRefreshRequestConfig,
+      );
 
-    if (error.response?.status === 401 && !originalRequest._retry && !isAuthRequest) {
-      originalRequest._retry = true;
-      try {
-        const { data } = await api.post<{ accessToken: string }>('/auth/refresh');
-        useAuthStore.getState().setAccessToken(data.accessToken);
-        originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
-        return api(originalRequest);
-      } catch (refreshError) {
-        useAuthStore.getState().logout();
-        queryClient.clear();
-        return Promise.reject(refreshError);
+      useAuthStore.getState().setAccessToken(data.accessToken);
+
+      if (failedRequest.response) {
+        failedRequest.response.config.headers.Authorization = `Bearer ${data.accessToken}`;
       }
+    } catch (refreshError) {
+      useAuthStore.getState().logout();
+      queryClient.clear();
+      throw refreshError;
     }
-
-    return Promise.reject(error);
+  },
+  {
+    deduplicateRefresh: true,
+    maxRetries: 3,
+    shouldRefresh: (error) => {
+      const url = error.config?.url ?? '';
+      return error.response?.status === 401 && !url.includes('/auth/');
+    },
   },
 );
